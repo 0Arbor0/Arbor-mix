@@ -1,4 +1,9 @@
-# Arbor-mix
+# Arbor-mix (NVIDIA)
+
+> **NVIDIA only.** Arbor-mix is made for **NVIDIA GeForce RTX** cards: both
+> release exes are locked to DLSS Quality, and everything here was built and
+> measured on an RTX card. AMD Radeon and Intel Arc cards are not supported
+> and were never tested.
 
 **Arbor-mix** is a compatibility layer that runs an Xbox Series (GDK) title
 natively on Windows, from files you supply yourself. It is a fork of the
