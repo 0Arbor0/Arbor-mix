@@ -27,7 +27,7 @@ output, 2560x1440 rendered).
 | Against our previous profile (before the visual fixes and the read-back pool), same route | same average (31.0 vs 31.0), 15% fewer frames over 50 ms |
 | `Arbor-mix-fps.exe` (1440p output, cap lifted), two short check runs | 38.8 to 39.9 fps |
 | `Arbor-mix-pw.exe`, PortWatch Lab spec | holds the game's own 30 fps |
-| First start | prepares the pipelines before the game opens: about 13 minutes, once per version |
+| First start | prepares the pipelines before the game opens: about 13 minutes, once per version (the long part comes on the second start, see [First start](#first-start-what-you-will-see)) |
 
 Other cards and processors were not measured by us. Ray tracing is off on
 purpose: the title's ray-traced passes cost more CPU time than this build
@@ -50,6 +50,38 @@ Both are **locked builds**: the profile is compiled in, so `--set`,
 pipeline preload on the first start cannot be skipped. That way a test run
 is always the build as measured. To change settings, build from source
 (below): the same profile is then only the default.
+
+## First start: what you will see
+
+The release files prepare the game's pipelines (its shaders) before the game
+opens. This happens in a **console window**, as text with a counter. The
+game's own window opens only when the preload is done. It is neither a
+freeze nor a black screen: **let it finish**.
+
+| Start | Preload |
+| --- | --- |
+| First (clean install) | short: a few minutes |
+| Second | again, and this is the long one: the pipelines noted during the first session. About 13 minutes on a Ryzen 7 9700X, longer on smaller CPUs |
+| Third and later | none, until a new version of this build, or until the game has noted many new pipelines |
+
+A preload that was interrupted goes on from where it stopped at the next
+start. After an update from an earlier version, the first start is the long
+one: the pipelines are already noted.
+
+- **DLSS files, once.** `Arbor-mix-pw.exe get-dlss` fetches NVIDIA's DLSS
+  files, and has to be done once; the exe also asks for it by itself when it
+  is opened in a terminal. The PortWatch profile needs DLSS, so it needs an
+  NVIDIA GeForce RTX card.
+- **`get-d3d12` is not needed on an up-to-date Windows 11**: its own
+  Direct3D 12 runs shader model 6.8. It is only for Windows 10 and for
+  systems without shader model 6.6.
+- **`Arbor-mix-pw.exe` always puts out 4K** (the scene at 1440p, DLSS
+  Quality), also on a monitor that is not 4K.
+- **Memory.** Measured on a GeForce RTX 5070 Ti (16 GB): about 14.4 GB of
+  video memory and almost 30 GB of RAM in use in the open world. Cards with
+  8 to 12 GB and PCs with 16 GB of RAM were not tested, and are probably not
+  enough for this profile.
+- **HDR** was not tested.
 
 ## The profile
 
@@ -196,7 +228,9 @@ page lists; credits for everything else are [below](#credits).
 > settings menu, `--set`, `victory-settings.txt` and `VICTORY_*` variables
 > applies to a build from source only. Their first start prepares the
 > pipelines before the game opens (about 13 minutes on our PC, with a progress
-> line in the console); later starts skip it.
+> line in the console); later starts skip it. The game's window opens only
+> when that is done, and the long part comes on the second start: see
+> [First start: what you will see](#first-start-what-you-will-see).
 
 - The first start asks once whether to download NVIDIA's DLSS and frame
   generation files (about 70 MB) from NVIDIA's own GitHub. They are NVIDIA's

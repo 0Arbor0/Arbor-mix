@@ -226,6 +226,8 @@ pub(crate) fn explain_preload() {
     println!("made in earlier runs are built, and those it needs while loading are stored where it loads");
     println!("them from at the start, so it does not stop to make them while you play.");
     println!("This takes a while, and possibly a long time, depending on your hardware (CPU above all).");
+    println!("There is NO game window until it ends: only this window, which shows the progress (also in its title).");
+    println!("This is neither a hang nor a black screen. The game opens by itself when the preload is done.");
     println!("What is done is kept: stopped (close this window), the next preload goes on from there.");
     println!("A later update of this build, or a new graphics driver, may need a new preload.");
     println!();
@@ -456,7 +458,7 @@ fn stamp(seconds: u64) -> String {
     format!("{year:04}{month:02}{day:02}-{:02}{:02}{:02}", rest / 3600, rest % 3600 / 60, rest % 60)
 }
 
-/// A new log file's name under `logs`, the ten newest of ours kept. The
+/// A new log file's name under `logs`, the newest of ours kept (see below). The
 /// process id is part of it: two starts in one second (a test beside a
 /// player's own start, 2026-11-26) had the same name, and one of them was
 /// left without a log.
@@ -471,12 +473,22 @@ fn log_file(logs: &Path) -> Result<PathBuf> {
         .filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with(LOG_PREFIX) || n.to_string_lossy().starts_with("play-")))
         .collect();
     old.sort();
-    for gone in old.iter().rev().skip(9) {
-        let _ = std::fs::remove_file(gone);
+    // The nine newest are kept, and of those only what fits in LOGS_KEPT
+    // bytes: the logs of earlier starts never add up to more than that.
+    let mut kept = 0u64;
+    for (i, file) in old.iter().rev().enumerate() {
+        kept += std::fs::metadata(file).map_or(0, |m| m.len());
+        if i >= 9 || kept > LOGS_KEPT {
+            let _ = std::fs::remove_file(file);
+        }
     }
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
     Ok(logs.join(format!("{LOG_PREFIX}{}-{}.log", stamp(now), std::process::id())))
 }
+
+/// The most the logs of earlier starts take on disk, in bytes (each run's own
+/// is held to 64 MB by `victory_core::logging`).
+const LOGS_KEPT: u64 = 192 << 20;
 
 /// The start of the built-in launcher's log names (scripts\play-foxhound.ps1's
 /// are `victory-nvidia-<date>-<time>.log`, kept apart from these).
@@ -488,6 +500,9 @@ fn fetch(to: &Path) -> Result<()> {
     let script = to.join("get-nvidia-sdks.ps1");
     std::fs::write(&script, FETCH).with_context(|| format!("writing {}", script.display()))?;
     let status = std::process::Command::new("powershell.exe")
+        // (Windows PowerShell started from PowerShell 7 inherits its module path and then
+        // finds none of its own cmdlets, Get-FileHash and Get-AuthenticodeSignature among them.)
+        .env_remove("PSModulePath")
         .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
         .arg(&script)
         .arg("-To")
@@ -551,6 +566,9 @@ fn fetch_fsr(to: &Path) -> Result<()> {
     let script = to.join("get-amd-fsr.ps1");
     std::fs::write(&script, FETCH_FSR).with_context(|| format!("writing {}", script.display()))?;
     let status = std::process::Command::new("powershell.exe")
+        // (Windows PowerShell started from PowerShell 7 inherits its module path and then
+        // finds none of its own cmdlets, Get-FileHash and Get-AuthenticodeSignature among them.)
+        .env_remove("PSModulePath")
         .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
         .arg(&script)
         .arg("-To")
@@ -628,6 +646,9 @@ fn fetch_mfg(to: &Path) -> Result<()> {
     let script = to.join("get-mfg-unlocker.ps1");
     std::fs::write(&script, FETCH_MFG).with_context(|| format!("writing {}", script.display()))?;
     let status = std::process::Command::new("powershell.exe")
+        // (Windows PowerShell started from PowerShell 7 inherits its module path and then
+        // finds none of its own cmdlets, Get-FileHash and Get-AuthenticodeSignature among them.)
+        .env_remove("PSModulePath")
         .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
         .arg(&script)
         .arg("-To")
@@ -770,6 +791,9 @@ fn fetch_d3d12(to: &Path) -> Result<()> {
     let script = std::env::temp_dir().join(format!("victory-get-d3d12-{}.ps1", std::process::id()));
     std::fs::write(&script, FETCH_D3D12).with_context(|| format!("writing {}", script.display()))?;
     let status = std::process::Command::new("powershell.exe")
+        // (Windows PowerShell started from PowerShell 7 inherits its module path and then
+        // finds none of its own cmdlets, Get-FileHash and Get-AuthenticodeSignature among them.)
+        .env_remove("PSModulePath")
         .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
         .arg(&script)
         .arg("-To")
@@ -1119,8 +1143,22 @@ pub(crate) fn forced_preload(exe: &Path) -> Result<()> {
     if marked.is_some_and(|m| (m - m / 10..=m + m / 50).contains(&size())) {
         return Ok(());
     }
-    println!("This build preloads its shaders before it plays (first start, or many new pipelines since the last preload).");
-    explain_preload();
+    crate::notice::show_console();
+    crate::notice::title("Preloading shaders. The game opens when this ends.");
+    println!();
+    if marked.is_none() && size() == 0 {
+        println!("FIRST START: this build preloads its shaders before it plays. This one is short (a few minutes).");
+        println!("The NEXT start preloads again, and that one is the long one (10 to 30 minutes, depending on the CPU):");
+        println!("it builds the pipelines this first session writes down. After that, starts go straight to the game.");
+    } else if marked.is_none() {
+        println!("NEW VERSION: this build preloads its shaders again before it plays, with the pipelines the game");
+        println!("wrote down in earlier sessions. This can take 10 to 30 minutes (depending on the CPU), once per version.");
+        println!("After that, starts go straight to the game.");
+    } else {
+        println!("PRELOADING AGAIN: the game wrote down many new pipelines since the last preload, and they are");
+        println!("built now so that it does not stop to make them while you play. This can take 10 to 30 minutes");
+        println!("(depending on the CPU). It will not run again on later starts unless many new ones appear.");
+    }
     let began = std::time::Instant::now();
     let status = std::process::Command::new(&program)
         .arg("preload")
@@ -1137,7 +1175,9 @@ pub(crate) fn forced_preload(exe: &Path) -> Result<()> {
     if let Err(e) = std::fs::create_dir_all(mark.parent().unwrap_or(&mark)).and_then(|()| std::fs::write(&mark, format!("{}\r\n", size()))) {
         println!("Could not write {} ({e}): the next start preloads again.", mark.display());
     }
-    println!("Shaders preloaded in {minutes:.1} min. Starting the game.");
+    println!("Shaders preloaded in {minutes:.1} min. Starting the game: its window opens in a few seconds,");
+    println!("and the title takes about a minute more to load before its first screen.");
+    crate::notice::title("Starting the game...");
     Ok(())
 }
 

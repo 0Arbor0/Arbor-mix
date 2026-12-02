@@ -21,8 +21,16 @@ $core = '8A23D826B25B4329522FF451CB52B7F2B34D7F2913CFEB878371CE8BD765FE2D'
 $package = '9880AA91602DD51DD6CF7911A2BCA7A2323513B15338573CDE014B3356EEAFF2'
 $url = "https://api.nuget.org/v3-flatcontainer/microsoft.direct3d.d3d12/$Version/microsoft.direct3d.d3d12.$Version.nupkg"
 
+# (Not Get-FileHash: Windows PowerShell started from PowerShell 7 inherits its module path and
+# does not find that cmdlet. victory.exe clears the path too; this keeps the script whole alone.)
+function Sha256($path) {
+    $stream = [IO.File]::OpenRead($path)
+    try { ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($stream))).Replace('-', '') }
+    finally { $stream.Dispose() }
+}
+
 $target = Join-Path $dir 'D3D12Core.dll'
-if ((Test-Path $target) -and (Get-FileHash $target -Algorithm SHA256).Hash -eq $core) {
+if ((Test-Path $target) -and (Sha256 $target) -eq $core) {
     Write-Host "Microsoft's Direct3D 12 runtime $Version is already in $dir"
     exit 0
 }
@@ -36,7 +44,7 @@ try {
     } else {
         Invoke-WebRequest -Uri $url -OutFile $part -UseBasicParsing
     }
-    $hash = (Get-FileHash $part -Algorithm SHA256).Hash
+    $hash = (Sha256 $part)
     if ($hash -ne $package) { throw "the package is not the one this build was tested with (SHA-256 $hash); not kept" }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $zip = [IO.Compression.ZipFile]::OpenRead($part)
@@ -48,7 +56,7 @@ try {
         $lic = $zip.Entries | Where-Object FullName -eq 'LICENSE.txt'
         if ($lic) { [IO.Compression.ZipFileExtensions]::ExtractToFile($lic, (Join-Path $dir 'microsoft-d3d12-license.txt'), $true) }
     } finally { $zip.Dispose() }
-    $hash = (Get-FileHash $dll -Algorithm SHA256).Hash
+    $hash = (Sha256 $dll)
     if ($hash -ne $core) { Remove-Item $dll -Force; throw "D3D12Core.dll is not the file this build was tested with (SHA-256 $hash); not kept" }
     $sig = Get-AuthenticodeSignature $dll
     if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notlike 'CN=Microsoft Corporation,*') {

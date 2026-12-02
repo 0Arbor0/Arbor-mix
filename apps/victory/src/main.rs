@@ -7,6 +7,7 @@ mod census;
 mod inspect;
 #[cfg(windows)]
 mod locked;
+mod notice;
 #[cfg(windows)]
 mod play;
 #[cfg(all(windows, feature = "diagnostics"))]

@@ -32,6 +32,7 @@ pub fn run(jobs: Option<usize>, limit: Option<usize>, again: bool, used: bool, t
         return make(&dir, &these);
     }
     let began = Instant::now();
+    crate::notice::begin("2 of 3: building pipelines");
     // (A first preload on a PC no run has written pipelines down on yet: none known.)
     std::fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
     victory_hle::known_pipelines::use_translations(dir.with_file_name("shaders"));
@@ -108,7 +109,7 @@ pub fn run(jobs: Option<usize>, limit: Option<usize>, again: bool, used: bool, t
                             state.1 += usize::from(!there);
                             let count = state.0.len();
                             if count.is_multiple_of(1000) {
-                                println!("{count} of {}, {:.0} s", all.len(), began.elapsed().as_secs_f64());
+                                crate::notice::progress("2 of 3: building pipelines", count, all.len(), began);
                             }
                             drop(state);
                             // One with no host pipeline was left out (a
@@ -181,6 +182,7 @@ pub fn into_library(jobs: Option<usize>) -> Result<()> {
     let threads = jobs.unwrap_or_else(|| std::thread::available_parallelism().map_or(4, |n| n.get()).saturating_sub(1).max(1)).max(1);
     println!("into the pipeline library: {} pipelines (loading and slow ones), {threads} threads", all.len());
     let began = Instant::now();
+    crate::notice::begin("3 of 3: storing the loading pipelines");
     let (count, made) = (AtomicUsize::new(0), AtomicUsize::new(0));
     std::thread::scope(|s| {
         for t in 0..threads {
@@ -192,7 +194,7 @@ pub fn into_library(jobs: Option<usize>) -> Result<()> {
                     made.fetch_add(usize::from(there), Ordering::Relaxed);
                     let n = count.fetch_add(1, Ordering::Relaxed) + 1;
                     if n.is_multiple_of(500) {
-                        println!("{n} of {total} in the library, {:.0} s", began.elapsed().as_secs_f64());
+                        crate::notice::progress("3 of 3: storing the loading pipelines", n, total, began);
                     }
                 });
             });
