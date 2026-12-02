@@ -16,8 +16,8 @@ and kept only if the gain was outside the noise.
 ## Status
 
 *As of 2026-12-02.* Measured on one PC: Ryzen 7 9700X, 32 GB RAM, GeForce
-RTX 5070 Ti (16 GB), Windows 11, Series X profile, 2560x1440 output with DLSS Quality (about
-1706x960 rendered), no frame generation, ray tracing off. The
+RTX 5070 Ti (16 GB), Windows 11, Series X profile, 2560x1440 output with
+DLSS Quality (about 1706x960 rendered), no frame generation, ray tracing off. The
 `Arbor-mix-pw.exe` row is at the PortWatch Lab spec instead (3840x2160
 output, 2560x1440 rendered).
 
