@@ -18,6 +18,20 @@ and kept only if the gain was outside the noise.
 > game's developer or publisher. Official downloads come only from this
 > repository's [Releases](https://github.com/0Arbor0/Arbor-mix/releases).
 
+> **Known issues in v1.0.1 (2026-12-05).** Thanks to everyone testing
+> Arbor-mix. The current release still has rough edges:
+>
+> - some setups still get black or missing shading on a clean cache;
+> - the "PRELOADING AGAIN" notice can promise 10–30 minutes even when it takes
+>   about a minute;
+> - if DLSS fails at runtime, the game keeps running without upscaling and
+>   doesn't say so.
+>
+> Fixes are coming in the next updates. Please report problems in
+> [Issues](https://github.com/0Arbor0/Arbor-mix/issues) with the play log and a
+> screenshot (see [issue #1](https://github.com/0Arbor0/Arbor-mix/issues/1) for
+> where the logs are); every report helps.
+
 ## Status
 
 *As of 2026-12-02.* Measured on one PC: Ryzen 7 9700X, 32 GB RAM, GeForce
