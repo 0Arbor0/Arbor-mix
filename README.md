@@ -1,5 +1,16 @@
 # Arbor-mix (NVIDIA)
 
+> [!IMPORTANT]
+> **This repository is closed (2026-12-05).** Arbor-mix is no longer developed
+> or supported, and the repository is now archived (read-only). Issues and pull
+> requests are no longer accepted.
+>
+> **Where to go instead:** we are now testing **larp (CNF Build)**, an
+> open-source Xbox Series to Windows compatibility layer:
+> **https://github.com/gamingwithhomie/larp**
+>
+> Thanks to everyone who tested Arbor-mix.
+
 > **NVIDIA only.** Arbor-mix is made for **NVIDIA GeForce RTX** cards: both
 > release exes are locked to DLSS Quality, and everything here was built and
 > measured on an RTX card. AMD Radeon and Intel Arc cards are not supported
